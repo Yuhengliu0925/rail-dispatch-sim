@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>列車調度模擬器</title>
+<script>/* 雙擊開啟時瀏覽器會擋下模組載入，改用單檔版本 */ if (location.protocol === 'file:') location.replace('standalone.html');</script>
+<meta name="claude:search" content="用 3D 畫面模擬一條五站鐵路的列車調度。可切換正常、誤點、颱風、區間封閉、訊號延遲情境與待避策略，比較營運方與乘客兩邊的指標。數值皆為假設。">
+<style>
+  :root{--bg:#0f1620;--panel:#18222f;--ink:#e8eef5;--dim:#8fa0b3;--line:#2a3849;--local:#4ea1ff;--express:#ff9f43;--ok:#3ddc97}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,"Noto Sans TC",sans-serif}
+  main{max-width:1200px;margin:0 auto;padding:16px}
+  h1{font-size:22px;margin:0} h2{font-size:15px;margin:0 0 8px} p.sub{color:var(--dim);margin:0 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+  select,button{background:#223044;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit}
+  button{cursor:pointer;min-width:72px}
+  input[type=range]{accent-color:var(--ok);vertical-align:middle}
+  #stage{position:relative;height:440px;padding:0;overflow:hidden}
+  #stage canvas{display:block}
+  #clock{position:absolute;left:12px;top:8px;font-size:18px;font-variant-numeric:tabular-nums}
+  #legend{position:absolute;right:12px;top:8px;color:var(--dim);text-align:right}
+  .tag{position:absolute;transform:translate(-50%,-100%);font-size:11px;white-space:nowrap;background:#0f1620cc;border-radius:4px;padding:0 5px;pointer-events:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:12px}
+  @media(max-width:500px){.grid{grid-template-columns:1fr} #legend small{display:none}}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left}
+  tr.sel{background:#22344a} tbody tr{cursor:pointer} td.best{color:var(--ok);font-weight:700}
+  thead th{color:var(--dim);font-weight:500}
+  .scroll{overflow-x:auto} #diagram{width:100%;height:300px;display:block}
+  small{color:var(--dim)}
+  #note{flex-basis:100%;color:var(--dim)} #note:empty{display:none}
+  #conclusion{margin:0 0 10px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+  <h1>列車調度模擬器</h1>
+  <p class="sub">營運方與乘客，同一個調度決策，兩本帳。（班表、客流、行駛時間皆為假設值）</p>
+
+  <div class="panel row">
+    <label>情境 <select id="scenario"></select></label>
+    <label>第2班自強號誤點 <input id="delay" type="range" min="0" max="25" step="1"> <b id="delayOut"></b></label>
+    <label>調度策略 <select id="strategy"></select></label>
+    <label>誤點算法 <select id="metric"></select></label>
+    <label>長途客占比 <input id="long" type="range" min="-20" max="40" step="5" value="0"> <b id="longOut"></b></label>
+    <label>每站間閉塞區間 <select id="blocks"><option value="3">3 個</option><option value="2">2 個</option><option value="1">1 個</option></select></label>
+    <label class="peak" hidden>尖峰車站 <select id="peakAt"></select></label>
+    <label class="peak" hidden>尖峰人潮 <input id="peakBy" type="range" min="1" max="6" step="0.5"> <b id="peakOut"></b></label>
+    <div id="note"></div>
+  </div>
+
+  <div class="panel" id="stage"><div id="clock"></div><div id="legend">■ <span style="color:var(--local)">區間車</span>　■ <span style="color:var(--express)">自強號</span><br>1 個小人 ≈ 20 位乘客<br><span style="color:#f2d7b6">● 候車</span>　<span style="color:#ffd84d">● 上車</span>　<span style="color:#5fe0b0">● 下車</span><br><span style="color:#ff3b3b">▬</span> 紅色軌道＝封閉<br><span style="color:#3ddc97">●</span> 可進入　<span style="color:#ff3b3b">●</span> 前方有車<br>白線＝閉塞區間分界<br><small>拖曳旋轉，滾輪縮放</small></div></div>
+
+  <div class="panel row">
+    <button id="play">暫停</button>
+    <input id="time" type="range" min="0" step="0.1" style="flex:1;min-width:200px">
+    <label>速度 <select id="speed"><option value="2">慢</option><option value="5" selected>中</option><option value="15">快</option></select></label>
+  </div>
+
+  <div class="grid">
+    <section class="panel"><h2>策略比較（點一列即可播放）</h2><p id="conclusion"></p><div class="scroll"><table>
+      <thead><tr><th>策略</th><th>列車總誤點<br><small>營運方・分</small></th><th>C 站停等<br><small>區間車・分</small></th><th>總旅行時間<br><small>乘客・人時</small></th><th>與事後最佳差距<br><small>乘客・人時</small></th><th>平均候車<br><small>乘客・分</small></th></tr></thead>
+      <tbody id="result"></tbody></table></div>
+      <small>「事後最佳」是事先知道所有狀況，從 729 種待避組合與即時規則中選出的最好結果，現場做不到，只當比較基準。「即時規則」只用當下看得到的列車位置與原班表，每分鐘比較讓車與不讓車哪邊乘客損失較小。「照原班表待避」會一直等誤點的自強號，實務上通常不會這樣，主要對照請看「到點就開」。長途客是搭得到自強號的旅客（A→C、A→E、C→E）。一個閉塞區間同時只准一班車，前車沒離開，後車就停在外面等。各策略都不會早於原班表開車，所以正常情況下「到點就開」也會停等。</small>
+    </section>
+    <section class="panel"><h2>運行圖</h2><canvas id="diagram"></canvas><small>實線為本次模擬，虛線為原班表。水平線代表停車，出現在兩站之間就是被號誌擋下。3D 畫面的列車長度經過放大，所以車尾看起來會晚一點離開閉塞區間；每站最多畫 60 個小人（1,200 人），實際人數看標籤。</small></section>
+  </div>
+</main>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

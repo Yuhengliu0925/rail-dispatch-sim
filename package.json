@@ -1,0 +1,9 @@
+{
+  "name": "rail-dispatch-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/engine.test.mjs && node --test scripts/fetch-tdx.test.mjs",
+    "build": "node scripts/build-standalone.mjs"
+  }
+}

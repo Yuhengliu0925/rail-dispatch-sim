@@ -1,0 +1,322 @@
+{
+ "_說明": "測試用假資料，非真實班表；車次、站名、時刻皆為虛構",
+ "TrainDate": "2000-01-01",
+ "SrcUpdateTime": "2000-01-01T00:00:00+08:00",
+ "Count": 7,
+ "TrainTimetables": [
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-L1",
+    "TrainTypeCode": "6",
+    "TrainTypeName": {
+     "Zh_tw": "假區間"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "08:00",
+     "DepartureTime": "08:01",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T2",
+     "StationName": {
+      "Zh_tw": "測試乙"
+     },
+     "ArrivalTime": "08:07",
+     "DepartureTime": "08:08",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 3,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "08:12",
+     "DepartureTime": "08:20",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 4,
+     "StationID": "T4",
+     "StationName": {
+      "Zh_tw": "測試丁"
+     },
+     "ArrivalTime": "08:28",
+     "DepartureTime": "08:28",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-E1",
+    "TrainTypeCode": "3",
+    "TrainTypeName": {
+     "Zh_tw": "假自強"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "08:05",
+     "DepartureTime": "08:06",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "08:15",
+     "DepartureTime": "08:16",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 3,
+     "StationID": "T4",
+     "StationName": {
+      "Zh_tw": "測試丁"
+     },
+     "ArrivalTime": "08:21",
+     "DepartureTime": "08:22",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 4,
+     "StationID": "T9",
+     "StationName": {
+      "Zh_tw": "測試區間外"
+     },
+     "ArrivalTime": "08:40",
+     "DepartureTime": "08:40",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-N1",
+    "TrainTypeCode": "6",
+    "TrainTypeName": {
+     "Zh_tw": "假區間"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T9",
+     "StationName": {
+      "Zh_tw": "測試區間外"
+     },
+     "ArrivalTime": "23:30",
+     "DepartureTime": "23:31",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "23:50",
+     "DepartureTime": "23:51",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 3,
+     "StationID": "T2",
+     "StationName": {
+      "Zh_tw": "測試乙"
+     },
+     "ArrivalTime": "23:57",
+     "DepartureTime": "23:58",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 4,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "00:02",
+     "DepartureTime": "00:03",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 5,
+     "StationID": "T4",
+     "StationName": {
+      "Zh_tw": "測試丁"
+     },
+     "ArrivalTime": "00:11",
+     "DepartureTime": "00:12",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-X1",
+    "TrainTypeCode": "3",
+    "TrainTypeName": {
+     "Zh_tw": "假自強"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "09:00",
+     "DepartureTime": "09:01",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "09:10",
+     "DepartureTime": "09:11",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 3,
+     "StationID": "T9",
+     "StationName": {
+      "Zh_tw": "測試區間外"
+     },
+     "ArrivalTime": "09:40",
+     "DepartureTime": "09:40",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-R1",
+    "TrainTypeCode": "6",
+    "TrainTypeName": {
+     "Zh_tw": "假區間"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T4",
+     "StationName": {
+      "Zh_tw": "測試丁"
+     },
+     "ArrivalTime": "10:00",
+     "DepartureTime": "10:01",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "10:09",
+     "DepartureTime": "10:10",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 3,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "10:20",
+     "DepartureTime": "10:20",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-S1",
+    "TrainTypeCode": "6",
+    "TrainTypeName": {
+     "Zh_tw": "假區間"
+    },
+    "SuspendedFlag": 1
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T1",
+     "StationName": {
+      "Zh_tw": "測試甲"
+     },
+     "ArrivalTime": "11:00",
+     "DepartureTime": "11:01",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T2",
+     "StationName": {
+      "Zh_tw": "測試乙"
+     },
+     "ArrivalTime": "11:07",
+     "DepartureTime": "11:08",
+     "SuspendedFlag": 0
+    }
+   ]
+  },
+  {
+   "TrainInfo": {
+    "TrainNo": "FAKE-O1",
+    "TrainTypeCode": "3",
+    "TrainTypeName": {
+     "Zh_tw": "假自強"
+    },
+    "SuspendedFlag": 0
+   },
+   "StopTimes": [
+    {
+     "StopSequence": 1,
+     "StationID": "T3",
+     "StationName": {
+      "Zh_tw": "測試丙"
+     },
+     "ArrivalTime": "12:00",
+     "DepartureTime": "12:01",
+     "SuspendedFlag": 0
+    },
+    {
+     "StopSequence": 2,
+     "StationID": "T9",
+     "StationName": {
+      "Zh_tw": "測試區間外"
+     },
+     "ArrivalTime": "12:30",
+     "DepartureTime": "12:30",
+     "SuspendedFlag": 0
+    }
+   ]
+  }
+ ]
+}

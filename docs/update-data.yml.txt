@@ -1,0 +1,48 @@
+name: 更新台鐵班表
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 乘車日 YYYY-MM-DD（空白為台灣今天）
+        required: false
+        type: string
+  schedule:
+    - cron: '17 19 * * 2' # UTC 週二 19:17，即台灣時間週三 03:17；取平日班表
+
+permissions: {}
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # 只用來提交 data/timetable.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 測試轉換程式
+        run: node --test scripts/fetch-tdx.test.mjs
+      - name: 抓取並轉換
+        env: # 金鑰只提供給這一步
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+          TDX_TRAIN_DATE: ${{ inputs.date }}
+        run: node scripts/fetch-tdx.mjs
+      - name: 有變動才提交
+        run: |
+          git add data/timetable.json
+          if git diff --cached --quiet; then
+            echo "沒有變動"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '更新台鐵班表資料'
+          git push
