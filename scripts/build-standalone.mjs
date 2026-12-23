@@ -34,5 +34,10 @@ const html = read('index.html')
   .replace('<script type="module" src="./js/main.js"></script>', () => `<script type="module">\n${bundle}\n</script>`)
   .replace('<!doctype html>', '<!doctype html>\n<!-- 由 scripts/build-standalone.mjs 產生，請勿直接修改 -->');
 if (html.includes('src="./js/')) throw new Error('index.html 的載入方式已變更');
-writeFileSync(new URL('../standalone.html', import.meta.url), html);
-console.log('已產生 standalone.html');
+if (process.argv.includes('--check')) {
+  if (read('standalone.html') !== html) throw new Error('standalone.html 已過期，請執行 npm run build');
+  console.log('standalone.html 與原始碼一致');
+} else {
+  writeFileSync(new URL('../standalone.html', import.meta.url), html);
+  console.log('已產生 standalone.html');
+}

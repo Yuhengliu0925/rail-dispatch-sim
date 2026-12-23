@@ -12,8 +12,8 @@ simulate(), baseline(), runBasic(), search(), runAll(), conclude()
 - dwell[t][s]：依上下車人數算出的最短停站時間（終點站停留也用它）
 - load[t][s]：離站時車上人數；through[t]：其中只是路過的人
 - platform[s]=[[時間,候車人數]]；flows[s]=[{train,t,boarded,alighted}]
-- closure=null 或 {section,from,to}；peak=null 或 {station,from,to,factor}；runFactor；end；metrics
+- closure=null 或 {section,from,to}；peak=null 或 {station（null 為全部）,from,to,factor,flow}；runFactor；end；metrics
 
 ## 規則
-- 一個閉塞區間同時只准一班車；同股道前車離開後才進站；區間內不超車；只有 OVERTAKE 的站可超車
+- 一個閉塞區間同時只准一班車；同股道前車離開後才進站；區間內不超車；只有 OVERTAKE 的站可超車，且限不同車種（自強號因人潮停太久時，區間車也可能先開）
 - 自強號在待避站走 0 股；臺北 2 股、七堵 3 股，任一空股道都可用

@@ -14,7 +14,7 @@ const randomParams = () => ({
   delayMin: int(0, 40), delayTrain: int(0, TRAINS.length - 1), infoLag: int(0, 20),
   runFactor: rand() < 0.5 ? 1 : 1 + rand() * 0.6, demandFactor: rand() < 0.5 ? 1 : 0.3 + rand() * 3,
   closure: rand() < 0.5 ? null : randomClosure(), blocks: int(1, 4), through: int(0, 500),
-  peak: rand() < 0.5 ? null : { station: int(0, LAST), from: int(0, 60), to: int(61, 140), factor: 1 + rand() * 5 },
+  peak: rand() < 0.5 ? null : { station: rand() < 0.3 ? null : int(0, LAST), from: int(0, 60), to: int(61, 140), factor: 1 + rand() * 5, flow: 0.2 + rand() * 0.8 },
 });
 
 function check(r, p, tag) {
@@ -38,7 +38,7 @@ function check(r, p, tag) {
     }
     for (const a of TRAINS) for (const b of TRAINS) if (a !== b && s < LAST) {
       if (r.dep[a.id][s] < r.dep[b.id][s]) assert.ok(r.arr[a.id][s + 1] < r.arr[b.id][s + 1], `${tag} 區間內超車`);
-      if (r.arr[a.id][s] < r.arr[b.id][s] && r.dep[a.id][s] > r.dep[b.id][s]) assert.ok(OVERTAKE.includes(s) && local(a) && !local(b), `${tag} ${STATIONS[s]} 不可超車`);
+      if (r.arr[a.id][s] < r.arr[b.id][s] && r.dep[a.id][s] > r.dep[b.id][s]) assert.ok(OVERTAKE.includes(s) && local(a) !== local(b), `${tag} ${STATIONS[s]} 不可超車`);
     }
   }
   for (const t of TRAINS) for (let s = 0; s < LAST; s++) {
@@ -104,5 +104,8 @@ assert.ok(compared > 500 && changed > 80);
 // 資訊延遲只影響即時規則
 const { signal } = SCENARIOS, lag = runBasic(signal).results, live = runBasic({ ...signal, infoLag: 0 }).results;
 for (const k of ['planned', 'fcfs']) assert.deepEqual(lag[k].metrics, live[k].metrics);
-assert.ok(EXPRESSES.length === 5 + 1);
+assert.equal(EXPRESSES.length, 6);
+// 尖峰：人潮加上擁擠變慢才會造成誤點，速度越慢誤點越多
+const rush = flow => runBasic({ ...SCENARIOS.rush, peak: { ...SCENARIOS.rush.peak, flow } }).results.fcfs.metrics.trainDelay;
+assert.ok(rush(0.3) > 20 && rush(0.3) > rush(0.5) && rush(0.5) >= rush(1));
 console.log(`全部檢查通過（隨機 400 組、無偷看 400 對，比對 ${compared} 次決策）`);

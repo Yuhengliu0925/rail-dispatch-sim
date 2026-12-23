@@ -4,7 +4,7 @@ import { drawDiagram } from './diagram.js';
 const $ = id => document.getElementById(id);
 const options = (el, obj) => el.innerHTML = Object.entries(obj).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 options($('scenario'), SCENARIOS); options($('strategy'), STRATEGIES); options($('metric'), DELAY_METRICS);
-options($('peakAt'), Object.fromEntries(STATIONS.map((name, s) => [s, { name }])));
+options($('peakAt'), { all: { name: '全部車站' }, ...Object.fromEntries(STATIONS.map((name, s) => [s, { name }])) });
 options($('delayTrain'), Object.fromEntries(EXPRESSES.map(id => [id, { name: `${TRAINS[id].label}（${clock(TRAINS[id].planDep[0])} 臺北開）` }])));
 $('delayTrain').value = DELAY_TRAIN; $('through').value = THROUGH;
 $('scenario').value = 'delay'; $('strategy').value = 'planned';
@@ -29,7 +29,7 @@ function table() {
 }
 
 const describe = ({ closure: c, infoLag, runFactor, demandFactor, peak, blocks }) => [
-  peak && `${STATIONS[peak.station]} ${clock(peak.from)}～${clock(peak.to)} 進出旅客 ${peak.factor} 倍，上下車越多停越久`,
+  peak && `${STATIONS[peak.station] ?? '全部車站'} ${clock(peak.from)}～${clock(peak.to)} 進出旅客 ${peak.factor} 倍，上下車速度降為 ${Math.round(peak.flow * 100)}%`,
   c && `${STATIONS[c.section]}→${STATIONS[c.section + 1]} ${clock(c.from)}～${clock(c.to)} 封閉，已在區間內的車照常走完`,
   infoLag && `調度端看到的是 ${infoLag} 分鐘前的位置，只影響即時規則`,
   runFactor !== 1 && `行駛時間 ${runFactor} 倍`,
@@ -41,8 +41,9 @@ function recompute() {
   params = { ...SCENARIOS[$('scenario').value], delayMin: +$('delay').value, delayTrain: +$('delayTrain').value,
     delayMetric: $('metric').value, through: +$('through').value };
   params.blocks = +$('blocks').value;
-  if (params.peak) params.peak = { ...params.peak, station: +$('peakAt').value, factor: +$('peakBy').value };
+  if (params.peak) params.peak = { ...params.peak, station: $('peakAt').value === 'all' ? null : +$('peakAt').value, factor: +$('peakBy').value, flow: $('peakFlow').value / 100 };
   document.querySelectorAll('.peak').forEach(e => e.hidden = !params.peak);
+  $('peakFlowOut').textContent = `${$('peakFlow').value}%`;
   $('peakOut').textContent = `${$('peakBy').value} 倍`;
   const basic = runBasic(params);
   ({ schedule, results } = basic);
@@ -70,8 +71,8 @@ $('scenario').onchange = () => { $('delay').value = SCENARIOS[$('scenario').valu
 // 拖拉時每個畫面更新最多重算一次
 let queued = false;
 $('metric').onchange = $('delayTrain').onchange = $('blocks').onchange = $('peakAt').onchange = recompute;
-$('peakAt').value = SCENARIOS.rush.peak.station; $('peakBy').value = SCENARIOS.rush.peak.factor;
-$('delay').oninput = $('through').oninput = $('peakBy').oninput = () => {
+$('peakAt').value = SCENARIOS.rush.peak.station ?? 'all'; $('peakFlow').value = SCENARIOS.rush.peak.flow * 100; $('peakBy').value = SCENARIOS.rush.peak.factor;
+$('delay').oninput = $('through').oninput = $('peakBy').oninput = $('peakFlow').oninput = () => {
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; recompute(); });

@@ -50,6 +50,7 @@
     <label>每站間閉塞區間 <select id="blocks"><option value="3">3 個</option><option value="2">2 個</option><option value="1">1 個</option></select></label>
     <label class="peak" hidden>尖峰車站 <select id="peakAt"></select></label>
     <label class="peak" hidden>尖峰人潮 <input id="peakBy" type="range" min="1" max="6" step="0.5"> <b id="peakOut"></b></label>
+    <label class="peak" hidden>擁擠時上下車速度 <input id="peakFlow" type="range" min="20" max="100" step="10"> <b id="peakFlowOut"></b></label>
     <div id="note"></div>
   </div>
 
@@ -65,7 +66,7 @@
     <section class="panel"><h2>策略比較（點一列即可播放）</h2><p id="conclusion"></p><div class="scroll"><table>
       <thead><tr><th>策略</th><th>列車總誤點<br><small>營運方・分</small></th><th>待避站停等<br><small>區間車・分</small></th><th>總旅行時間<br><small>乘客・人時</small></th><th>與搜尋最佳差距<br><small>乘客・人時</small></th><th>平均候車<br><small>乘客・分</small></th></tr></thead>
       <tbody id="result"></tbody></table></div>
-      <small>「搜尋最佳」是事先知道所有狀況，逐一調整每個待避決策找到的最好結果，現場做不到，也不保證是數學上的最佳，只當比較基準。「即時規則」只用當下看得到的列車位置與原班表，每分鐘比較讓車與不讓車哪邊乘客損失較小。「照原班表待避」會一直等誤點的自強號，實務上通常不會這樣，主要對照請看「到點就開」。過路旅客是只搭車經過本區間的人（假設值），人越多，讓自強號先走越划算。一個閉塞區間同時只准一班車，前車沒離開，後車就停在外面等。各策略都不會早於原班表開車，所以正常情況下「到點就開」也會停等。</small>
+      <small>「列車總誤點」是和模型沒有誤點時相比；不停七堵的自強號以通過時刻計算。「搜尋最佳」是事先知道所有狀況，逐一調整每個待避決策找到的最好結果，現場做不到，也不保證是數學上的最佳，只當比較基準。「即時規則」只用當下看得到的列車位置與原班表，每分鐘比較讓車與不讓車哪邊乘客損失較小。「照原班表待避」會一直等誤點的自強號，實務上通常不會這樣，主要對照請看「到點就開」。過路旅客是只搭車經過本區間的人（假設值），人越多，讓自強號先走越划算。一個閉塞區間同時只准一班車，前車沒離開，後車就停在外面等。各策略都不會早於原班表開車，所以正常情況下「到點就開」也會停等。</small>
     </section>
     <section class="panel"><h2>運行圖</h2><canvas id="diagram"></canvas><small>實線為本次模擬，虛線為原班表。水平線代表停車，出現在兩站之間就是被號誌擋下。3D 畫面的列車長度經過放大，所以車尾看起來會晚一點離開閉塞區間；每站最多畫 60 個小人（1,200 人），實際人數看標籤。</small><br><small>資料來源：交通部 TDX 運輸資料流通服務（臺鐵每日時刻表 v3、路線車站里程）、臺鐵每日各站點進出站人數（2026 年 11 月平日平均），依政府資料開放授權條款－第1版使用。非官方資訊，請勿作為搭車依據。</small></section>
   </div>

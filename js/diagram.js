@@ -20,8 +20,10 @@ export function drawDiagram(canvas, r, schedule, time) {
   }
   if (r.peak) {
     g.fillStyle = '#ffd84d'; g.globalAlpha = 0.25;
-    g.fillRect(x(r.peak.from), y(r.peak.station) - 6, x(r.peak.to) - x(r.peak.from), 12);
-    g.globalAlpha = 1; g.fillText('尖峰', x(r.peak.from) - 28, y(r.peak.station) + 4);
+    const all = r.peak.station === null, top = all ? y(STATIONS.length - 1) : y(r.peak.station) - 6;
+    if (all) g.globalAlpha = 0.1;
+    g.fillRect(x(r.peak.from), top, x(r.peak.to) - x(r.peak.from), all ? y(0) - top : 12);
+    g.globalAlpha = 1; g.fillText('尖峰', x(r.peak.from) + 4, all ? top + 12 : top + 10);
   }
   for (const [res, dash, alpha] of [[schedule, [3, 4], 0.45], [r, [], 1]]) {
     g.setLineDash(dash); g.globalAlpha = alpha;

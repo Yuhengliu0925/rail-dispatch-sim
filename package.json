@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/engine.test.mjs && node --test scripts/fetch-tdx.test.mjs",
+    "test": "node test/engine.test.mjs && node --test scripts/fetch-tdx.test.mjs && node scripts/build-standalone.mjs --check",
     "build": "node scripts/build-standalone.mjs",
     "timetable": "node scripts/build-timetable.mjs"
   }

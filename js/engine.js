@@ -39,12 +39,12 @@ const DEMAND = (() => {
 })();
 export const THROUGH = 300;       // 假設：每班自強號車上只是路過本區間的旅客
 
-/** cum[s][d][m]：第 m 分鐘前累計進站人數。peak：該站進出旅客在 [from,to) 內乘上 factor */
+/** cum[s][d][m]：第 m 分鐘前累計進站人數。peak：該站（null 為全部）進出旅客在 [from,to) 內乘上 factor；擁擠時上下車速度降為 flow 倍 */
 function arrivals({ demandFactor = 1, peak = null }) {
   return DEMAND.map((row, s) => row.map((rate, d) => {
     const cum = new Float64Array(END_DEMAND + 1);
     for (let m = 0; m < END_DEMAND; m++) {
-      const busy = peak && (s === peak.station || d === peak.station) && m >= peak.from && m < peak.to;
+      const busy = peak && (peak.station === null || s === peak.station || d === peak.station) && m >= peak.from && m < peak.to;
       cum[m + 1] = cum[m] + rate * demandFactor * (busy ? peak.factor : 1);
     }
     return cum;
@@ -55,9 +55,10 @@ const arrivedBy = t => Math.min(END_DEMAND, Math.max(0, Math.floor(t + 0.5)));
 
 // 「列車總誤點」怎麼算，會決定營運方偏好哪一種調度
 export const DELAY_METRICS = {
-  stops:    { name: '各停靠站加總', at: t => t.stops.slice(1), weight: () => 1 },
-  terminal: { name: '只算七堵', at: () => [LAST], weight: () => 1 },
-  weighted: { name: '七堵，自強號 3 倍', at: () => [LAST], weight: t => t.type === 'express' ? 3 : 1 },
+  // 不停七堵的車也以通過時刻計入，否則看不到 408、410 後段的誤點
+  stops:    { name: '各停靠站＋七堵', at: t => [...new Set([...t.stops.slice(1), LAST])], weight: () => 1 },
+  terminal: { name: '只算到（過）七堵', at: () => [LAST], weight: () => 1 },
+  weighted: { name: '到（過）七堵，自強號 3 倍', at: () => [LAST], weight: t => t.type === 'express' ? 3 : 1 },
 };
 
 /** run=各站間最短行駛時間：前後都停的區間車取班表值扣餘裕，其餘依里程換算 */
@@ -68,7 +69,7 @@ export const TRAINS = TIMETABLE.map((t, id) => {
     const km = STATION_KM[s + 1] - STATION_KM[s], both = t.stops.includes(s) && t.stops.includes(s + 1);
     return both || s === 0 ? min - SLACK : km / PASS_KM + (t.stops.includes(s) || t.stops.includes(s + 1) ? 0.4 : 0);
   });
-  return { id, no: t.no, type: t.type, label: `${t.name}${t.no}`, route: t.route, stops: t.stops, planArr, planDep, run, start: planArr[0], ...TYPES[t.type] };
+  return { id, no: t.no, type: t.type, label: `${t.name}${/\d$/.test(t.name) ? ' ' : ''}${t.no}`, route: t.route, stops: t.stops, planArr, planDep, run, start: planArr[0], ...TYPES[t.type] };
 });
 export const LOCALS = TRAINS.filter(t => t.type === 'local').map(t => t.id);
 export const EXPRESSES = TRAINS.filter(t => t.type === 'express').map(t => t.id);
@@ -96,7 +97,7 @@ export const SCENARIOS = {
   normal:  { name: '正常', delayMin: 0, runFactor: 1, demandFactor: 1 },
   delay:   { name: '自強號誤點', delayMin: 10, runFactor: 1, demandFactor: 1 },
   typhoon: { name: '颱風（全線限速、人潮減少）', delayMin: 10, runFactor: 1.35, demandFactor: 0.7 },
-  rush:    { name: '都會尖峰', delayMin: 0, runFactor: 1, demandFactor: 1, peak: { station: 0, from: 55, to: 95, factor: 3 } },
+  rush:    { name: '都會尖峰', delayMin: 0, runFactor: 1, demandFactor: 1, peak: { station: null, from: 55, to: 95, factor: 2.5, flow: 0.3 } },
   closure: { name: '區間封閉', delayMin: 0, runFactor: 1, demandFactor: 1, closure: { section: 2, from: 60, to: 80 } },
   signal:  { name: '訊號延遲', delayMin: 15, runFactor: 1, demandFactor: 1, infoLag: 12 },
 };
@@ -112,6 +113,7 @@ export const STRATEGIES = {
 
 const fill = v => TRAINS.map(() => Array(STATIONS.length).fill(v));
 const stopsAt = (t, s) => t.stops.includes(s);
+const inPeak = (p, s, t) => !!p && (p.station === null || p.station === s) && t >= p.from && t < p.to;
 const during = (c, s, t) => !!c && c.section === s && t >= c.from && t < c.to;
 const isLocal = id => TRAINS[id].type === 'local';
 const canPass = s => OVERTAKE.includes(s);
@@ -171,7 +173,7 @@ function shouldHold(id, S, t, { arr, dep, lastArr, lastDep, schedule, runFactor,
  * 算出所有列車的到離站時間。全線依時間順序逐一處理到站、離站、進入閉塞區間與決策事件，
  * 因此決策當下，尚未發生的到離站時間都還是 Infinity。
  */
-function move({ delayMin = 0, delayTrain = DELAY_TRAIN, runFactor = 1, closure = null, infoLag = 0, waits = PLANNED_WAITS, schedule = null, log = null, blocks = BLOCKS, through = THROUGH, cum }) {
+function move({ delayMin = 0, delayTrain = DELAY_TRAIN, runFactor = 1, closure = null, infoLag = 0, waits = PLANNED_WAITS, schedule = null, log = null, blocks = BLOCKS, through = THROUGH, peak = null, cum }) {
   const arr = fill(Infinity), dep = fill(Infinity), orders = STATIONS.map(() => []);
   const nominal = TRAINS.map(t => t.start + (t.id === delayTrain ? delayMin : 0)); // 不受前車影響時，下一個事件的時間
   const coming = STATIONS.map(() => []);  // 正要進該站的列車，依先後排列；coming[0] 為等著進臺北站的車
@@ -203,7 +205,7 @@ function move({ delayMin = 0, delayTrain = DELAY_TRAIN, runFactor = 1, closure =
     for (let s = 0; s <= LAST; s++) {
       const head = coming[s][0];
       if (head !== undefined && (!s || blockAt[head] === blocks - 1)) {
-        offer({ t: Math.max(now, nominal[head], s ? lastArr[s] + arriveGap(s) : -Infinity, freeTime(head, s) + (s ? TRACK_CLEAR : 0)), rank: 0, id: head, s, arrive: true });
+        offer({ t: Math.max(now, nominal[head], s ? lastArr[s] + arriveGap(s) : -Infinity, freeTime(head, s) + TRACK_CLEAR), rank: 0, id: head, s, arrive: true });
       }
       if (s) for (const id of coming[s]) {
         const b = blockAt[id] + 1;
@@ -247,7 +249,7 @@ function move({ delayMin = 0, delayTrain = DELAY_TRAIN, runFactor = 1, closure =
         const off = on[id][s];
         on[id][s] = 0;
         const board = Math.min(waiting(id, s, now).reduce((a, [, n]) => a + n, 0), room(id));
-        dwell[id][s] = Math.max(MIN_DWELL, DOOR_TIME + (off + board) / TRAINS[id].flow);
+        dwell[id][s] = Math.max(MIN_DWELL, DOOR_TIME + (off + board) / (TRAINS[id].flow * (inPeak(peak, s, now) ? peak.flow ?? 1 : 1)));
       }
       if (s === LAST) { dep[id][s] = now; freeAt[s][k] = now + dwell[id][s]; orders[s].push(id); left--; }
       else { freeAt[s][k] = Infinity; inside[s].push(id); }
@@ -418,9 +420,9 @@ export function conclude(all, params) {
     out.push(gap < 0.05 ? '已和搜尋到的最佳結果相同。' : `離搜尋到的最佳結果還差 ${share(gap, pax('pax'))}。`);
   }
   if (params.peak) {
-    const m = all.fcfs.metrics;
-    out.push(m.extraDwell < 0.05 ? '這個倍率的人潮，班表停站時間還夠用。'
-      : `尖峰人潮讓各站停車合計多花 ${num(m.extraDwell)} 分，最久一站停 ${num(Math.max(...all.fcfs.dwell.flat()))} 分${m.leftBehind >= 1 ? `，並有 ${m.leftBehind.toFixed(0)} 人次因客滿要等下一班` : ''}。`);
+    const m = all.fcfs.metrics, extra = m.extraDwell - simulate({ ...params, peak: null, waits: {}, schedule: baseline(params) }).metrics.extraDwell;
+    out.push(extra < 0.5 ? '這個倍率的人潮，班表的停站時間大致吸收得掉。'
+      : `尖峰人潮讓各站停車合計多花 ${num(extra)} 分，列車總誤點 ${num(m.trainDelay)} 分，最久一站停 ${num(Math.max(...all.fcfs.dwell.flat()))} 分${m.leftBehind >= 1 ? `，並有 ${m.leftBehind.toFixed(0)} 人次因客滿要等下一班（同一人可能重複計算）` : ''}。`);
   }
   if (params.infoLag) {
     const live = simulate({ ...params, infoLag: 0, waits: 'rule', schedule: baseline(params) }).metrics.paxMinutes / 60;
