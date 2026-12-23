@@ -1,4 +1,4 @@
-import { STATIONS, TRAINS } from './engine.js';
+import { STATIONS, STATION_KM, TRAINS, clock } from './engine.js';
 
 export function drawDiagram(canvas, r, schedule, time) {
   const w = canvas.clientWidth, h = canvas.clientHeight, k = devicePixelRatio;
@@ -6,10 +6,11 @@ export function drawDiagram(canvas, r, schedule, time) {
   const g = canvas.getContext('2d');
   g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
   const end = Math.ceil(Math.max(r.end, schedule.end) / 20) * 20;
-  const x = t => 64 + t / end * (w - 74), y = s => h - 24 - s / (STATIONS.length - 1) * (h - 36);
+  const x = t => 64 + t / end * (w - 74), km = s => { const i = Math.min(STATIONS.length - 2, Math.floor(s)); return STATION_KM[i] + (STATION_KM[i + 1] - STATION_KM[i]) * (s - i); },
+    y = s => h - 24 - km(s) / STATION_KM.at(-1) * (h - 36);
   g.font = '11px system-ui'; g.fillStyle = '#8fa0b3'; g.strokeStyle = '#2a3849';
   STATIONS.forEach((n, s) => { g.fillText(n.slice(0, 2), 8, y(s) + 4); g.beginPath(); g.moveTo(64, y(s)); g.lineTo(w - 10, y(s)); g.stroke(); });
-  for (let t = 0; t <= end; t += 20) g.fillText(`${t}分`, x(t) - 8, h - 6);
+  for (let t = 0; t <= end; t += 10) if ((t + 50) % 30 === 0) g.fillText(clock(t), x(t) - 14, h - 6);
   if (r.closure) {
     const { section, from, to } = r.closure;
     const x0 = x(from), x1 = x(to), y0 = y(section + 1), y1 = y(section);

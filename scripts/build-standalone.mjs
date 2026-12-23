@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const LOCAL = { './engine.js': 'engine', './diagram.js': 'diagram' };
+const LOCAL = { './engine.js': 'engine', './diagram.js': 'diagram', './timetable.js': 'timetable' };
 
 /** 把一個 ES 模組改寫成回傳匯出物件的函式；three 改為在函式內動態載入 */
 function wrap(file, isAsync = false) {
@@ -13,13 +13,15 @@ function wrap(file, isAsync = false) {
       const source = LOCAL[from] ?? `await import('${from}')`;
       return what.startsWith('* as ') ? `const ${what.slice(5)} = ${source};` : `const ${what} = ${source};`;
     })
-    .replace(/^export (const|function) (\w+)/gm, (_, kind, name) => (names.push(name), `${kind} ${name}`));
+    .replace(/^export \{ (.+) \};$/gm, (_, list) => (names.push(...list.split(', ')), ''))
+    .replace(/^export (const|function\*?) (\w+)/gm, (_, kind, name) => (names.push(name), `${kind} ${name}`));
   if (/^(import|export) /m.test(code)) throw new Error(`${file} 有無法處理的 import/export 寫法`);
   return `${isAsync ? 'async ' : ''}() => {\n${code}\nreturn { ${names.join(', ')} };\n}`;
 }
 
 const main = wrap('js/main.js').replace("import('./view3d.js')", 'view3d()');
 const bundle = [
+  `const timetable = (${wrap('js/timetable.js')})();`,
   `const engine = (${wrap('js/engine.js')})();`,
   `const diagram = (${wrap('js/diagram.js')})();`,
   `const view3d = ${wrap('js/view3d.js', true)};`,

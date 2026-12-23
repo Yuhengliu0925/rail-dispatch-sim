@@ -1,23 +1,19 @@
-# 模組介面約定（v2）
-時間單位：分鐘。用語採台灣繁體中文。所有非 TDX 來源的數值都要標示為假設。
+# 模組介面約定（v4：臺北→七堵真實班表）
+時間單位：分鐘，0 = 06:50（START），用 clock(t) 轉成 HH:MM。用語採台灣繁體中文。站序 s=0～7：臺北、松山、南港、汐科、汐止、五堵、百福、七堵。
 
-## engine.js 匯出（既有，不可改名或改形狀）
-STATIONS, SIDING(=2), TRAINS, LOCALS, PLANNED_WAITS, SCENARIOS, STRATEGIES, simulate(), baseline(), runAll()
-simulate() 回傳 { arr[t][s], dep[t][s], load[t][s], platform[s]=[[時間,人數]], end, metrics }
+## engine.js 匯出
+STATIONS, STATION_KM（自臺北起算公里數）, TRACKS（各站股道數）, OVERTAKE（可待避的站序 [2,4]）, TRAINS, LOCALS, EXPRESSES, PLANNED_WAITS, SCENARIOS, STRATEGIES, BLOCKS, clock(),
+simulate(), baseline(), runBasic(), search(), runAll(), conclude()
 
-## v2 新增（引擎組實作；畫面組以 ?. 讀取，缺少時照舊運作）
-- result.flows[s] = [{ train, t, boarded, alighted }]，依 t 排序。t 為該車在該站的離站時間（終點站用到站時間）
-- result.closure = null 或 { section, from, to }：section=s 表示 s→s+1 區間在 [from,to) 不得有新列車駛入
-- SCENARIOS 新增 closure（區間封閉）與 signal（訊號延遲：調度端看到的是 infoLag 分鐘前的位置）
-- STRATEGIES 新增 rule：即時規則，每次決策只能使用當下（扣掉 infoLag）看得到的資訊
+## 結果物件 r（t=車的 id，s=站序）
+- arr[t][s], dep[t][s]：到離站時刻，通過不停的站也有值（arr 等於 dep 或因號誌稍晚）。終點 dep=arr
+- track[t][s]：該車在該站使用的股道，0=正線，1、2=其他股道；數量見 TRACKS
+- blocks[t][s]：長度 N 的陣列，進入站間 s→s+1 各閉塞區間的時刻；[0] 等於 dep[t][s]
+- dwell[t][s]：依上下車人數算出的最短停站時間（終點站停留也用它）
+- load[t][s]：離站時車上人數；through[t]：其中只是路過的人
+- platform[s]=[[時間,候車人數]]；flows[s]=[{train,t,boarded,alighted}]
+- closure=null 或 {section,from,to}；peak=null 或 {station,from,to,factor}；runFactor；end；metrics
 
-## 檔案歸屬
-- 引擎組：js/engine.js, js/main.js, js/diagram.js, index.html, test/
-- 畫面組：js/view3d.js
-- 資料組：scripts/, data/, .github/, docs/data.md
-
-## v3 新增（閉塞與停站）
-- 每個站間分成 N 個閉塞區間（params.blocks，預設 BLOCKS=3，介面可選 1～3），一個閉塞區間同時只准一班車，前車離開 0.5 分後才放行
-- result.blocks[t][s] = 長度 N 的陣列：列車 t 在站間 s 進入各閉塞區間的時刻；[0] 等於 dep[t][s]，離開最後一個的時刻等於 arr[t][s+1]
-- result.dwell[t][s]：依上下車人數算出的最短停站時間
-- result.peak = null 或 { station, from, to, factor }
+## 規則
+- 一個閉塞區間同時只准一班車；同股道前車離開後才進站；區間內不超車；只有 OVERTAKE 的站可超車
+- 自強號在待避站走 0 股；臺北 2 股、七堵 3 股，任一空股道都可用

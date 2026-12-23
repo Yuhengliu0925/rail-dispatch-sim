@@ -1,5 +1,5 @@
 // 從 TDX 抓台鐵單日時刻表，轉成 data/timetable.json。需 Node 18 以上，無相依套件。
-// 用法：TDX_CLIENT_ID=… TDX_CLIENT_SECRET=… node scripts/fetch-tdx.mjs [--date YYYY-MM-DD] [--section changhua-tianzhong] [--out data/timetable.json]
+// 用法：TDX_CLIENT_ID=… TDX_CLIENT_SECRET=… node scripts/fetch-tdx.mjs [--date YYYY-MM-DD] [--section taipei-qidu] [--out data/timetable.json]
 // 金鑰只從環境變數讀取，不寫入輸出檔，也不印出。端點與欄位依據見 docs/data.md。
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -11,6 +11,7 @@ const DAY = 1440;
 
 // 站名依行車方向排列；siding 為模型採用的待避站。依據與未證實處見 docs/data.md。
 export const SECTIONS = {
+  'taipei-qidu': { name: '臺北→七堵', stations: ['臺北', '松山', '南港', '汐科', '汐止', '五堵', '百福', '七堵'], siding: '汐止' },
   'changhua-tianzhong': { name: '彰化→田中', stations: ['彰化', '花壇', '大村', '員林', '永靖', '社頭', '田中'], siding: '員林' },
   'xinfu-zhubei': { name: '新富→竹北', stations: ['新富', '北湖', '湖口', '新豐', '竹北'], siding: '湖口' },
 };
@@ -213,7 +214,7 @@ export async function fetchTimetable({ clientId, clientSecret, trainDate }, opti
 const taipeiToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 export function parseArgs(argv, env = {}) {
-  const args = { date: env.TDX_TRAIN_DATE || taipeiToday(), section: 'changhua-tianzhong', out: 'data/timetable.json' };
+  const args = { date: env.TDX_TRAIN_DATE || taipeiToday(), section: 'taipei-qidu', out: 'data/timetable.json' };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !Object.hasOwn(args, key) || !argv[i + 1]) throw new Error('參數錯誤，可用：--date、--section、--out');
